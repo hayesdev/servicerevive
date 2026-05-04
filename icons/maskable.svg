@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    Maskable icon: background fills edge-to-edge.
+    Content kept within the safe zone (center 80% = 409x409px).
+  -->
+  <rect width="512" height="512" fill="#1a73e8"/>
+  <!-- Layers icon in safe zone, scaled ~180px, centered -->
+  <g transform="translate(166, 156) scale(7.5)" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+    <path d="M2 17l10 5 10-5"/>
+    <path d="M2 12l10 5 10-5"/>
+  </g>
+  <!-- App name (safe zone) -->
+  <text
+    x="256"
+    y="400"
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-weight="700"
+    font-size="46"
+    fill="white"
+    text-anchor="middle"
+    letter-spacing="1"
+  >ServiceRevive</text>
+</svg>

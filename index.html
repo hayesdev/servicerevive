@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <!-- PWA Meta -->
+  <meta name="theme-color" content="#1a73e8" />
+  <meta name="description" content="Track and recover open HVAC estimates with personalized follow-up drafts." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ServiceRevive" />
+
+  <!-- Icons & Manifest -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.svg" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon-192.svg" />
+
+  <title>ServiceRevive — HVAC Estimate Recovery</title>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --border: #e2e6ea;
+      --primary: #1a73e8;
+      --primary-dark: #1558b0;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --blue: #2563eb;
+      --purple: #7c3aed;
+      --radius: 10px;
+      --shadow: 0 1px 4px rgba(0,0,0,0.08);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Install Banner ── */
+    .install-banner {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.85rem;
+    }
+    .install-banner.hidden { display: none; }
+    .install-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .install-banner-left img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+    }
+    .install-banner-title { font-weight: 600; }
+    .install-banner-sub { opacity: 0.85; font-size: 0.78rem; }
+    .install-banner-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn-install {
+      background: #fff;
+      color: var(--primary);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-dismiss {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+      padding-top: var(--safe-top);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--primary);
+    }
+    .logo svg { width: 26px; height: 26px; flex-shrink: 0; }
+    .logo-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 400;
+      display: none;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-outline {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-outline:active { background: var(--bg); }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ── Layout ── */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+
+    /* ── Summary Grid ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .summary-grid .card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .card-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .card-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .card-value.green  { color: var(--green); }
+    .card-value.blue   { color: var(--blue); }
+    .card-value.amber  { color: var(--amber); }
+    .card-value.purple { color: var(--purple); }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.875rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .search-input:focus { outline: none; border-color: var(--primary); }
+
+    select.filter-select {
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.875rem;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    select.filter-select:focus { outline: none; border-color: var(--primary); }
+
+    #rowCount { font-size: 0.8rem; color: var(--muted); padding-left: 2px; }
+
+    /* ── CSV Upload ── */
+    .upload-zone {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .upload-zone:active, .upload-zone.drag-over { border-color: var(--primary); }
+    .upload-zone svg { color: var(--primary); margin-bottom: 8px; }
+    .upload-zone p { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+    .upload-zone p strong { color: var(--primary); }
+    #csvInput { display: none; }
+    .upload-tag {
+      display: inline-block;
+      background: #e8f0fe;
+      color: var(--primary);
+      border-radius: 20px;
+      padding: 2px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    /* ── Estimate Cards (mobile view) ── */
+    .cards-view {
+      display: grid;
+      gap: 10px;
+    }
+
+    .estimate-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .ecard-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 14px 14px 10px;
+      gap: 10px;
+    }
+
+    .ecard-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .ecard-service {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .ecard-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--blue);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ecard-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 14px 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .ecard-notes {
+      margin: 0 14px 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
+
+    .ecard-footer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: #fafbfd;
+    }
+
+    .ecard-footer .status-select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* ── Table (desktop only) ── */
+    .table-wrap {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: #f9fafb;
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 14px;
+      font-size: 0.875rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafbfd; }
+
+    .customer-name { font-weight: 600; }
+    .service-type  { color: var(--muted); font-size: 0.82rem; }
+    .value         { font-weight: 600; }
+    .date          { color: var(--muted); white-space: nowrap; }
+    .notes-cell {
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    /* ── Status Badge ── */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    .status-not-contacted { background: #f3f4f6; color: #374151; }
+    .status-not-contacted .status-dot { background: #9ca3af; }
+    .status-sent { background: #eff6ff; color: #1d4ed8; }
+    .status-sent .status-dot { background: #3b82f6; }
+    .status-replied { background: #fefce8; color: #854d0e; }
+    .status-replied .status-dot { background: #eab308; }
+    .status-booked { background: #f0fdf4; color: #15803d; }
+    .status-booked .status-dot { background: #22c55e; }
+    .status-closed { background: #ecfdf5; color: #065f46; }
+    .status-closed .status-dot { background: #10b981; }
+    .status-lost { background: #fef2f2; color: #991b1b; }
+    .status-lost .status-dot { background: #ef4444; }
+
+    .status-select {
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      -webkit-appearance: auto;
+    }
+    .status-select:focus { outline: none; border-color: var(--primary); }
+
+    .actions { display: flex; gap: 6px; }
+
+    /* ── Empty State ── */
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty svg { margin: 0 auto 12px; display: block; opacity: 0.35; }
+    .empty p { font-size: 0.9rem; }
+
+    /* ── Modal (bottom sheet on mobile, dialog on desktop) ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: flex-end;
+      z-index: 200;
+    }
+    .modal-overlay.hidden { display: none; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 -4px 40px rgba(0,0,0,0.18);
+      transform: translateY(0);
+      animation: slideUp 0.28s ease;
+      padding-bottom: var(--safe-bottom);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 10px auto 0;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h2 { font-size: 0.95rem; font-weight: 700; }
+
+    .modal-close {
+      width: 30px; height: 30px;
+      border-radius: 6px;
+      border: none;
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .modal-close:active { background: var(--border); }
+
+    .modal-body { padding: 18px 20px; }
+
+    .customer-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .info-item label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .info-item span { font-size: 0.875rem; font-weight: 500; }
+
+    .modal-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+    .modal-tab {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .modal-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .draft-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      color: var(--text);
+      min-height: 180px;
+      font-family: inherit;
+      width: 100%;
+      resize: vertical;
+    }
+    .draft-box:focus { outline: none; border-color: var(--primary); background: var(--surface); }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .modal-footer .btn { flex: 1; justify-content: center; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1f2937;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      z-index: 300;
+      opacity: 0;
+      transition: all 0.25s;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ── Desktop breakpoint ── */
+    @media (min-width: 768px) {
+      header { height: 60px; padding: 0 28px; }
+      .logo-sub { display: inline; }
+      main { padding: 28px; }
+
+      .summary-grid {
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .summary-grid .card:last-child:nth-child(odd) { grid-column: auto; }
+      .card { padding: 20px; }
+      .card-value { font-size: 1.8rem; }
+
+      .toolbar {
+        flex-direction: row;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .toolbar-row { flex: 1; }
+      .search-input { width: 240px; flex: none; }
+
+      .upload-zone { padding: 32px; }
+
+      /* Hide cards, show table on desktop */
+      .cards-view { display: none; }
+      .table-wrap { display: block; }
+
+      /* Modal: centered dialog */
+      .modal-overlay { align-items: center; justify-content: center; padding: 20px; }
+      .modal {
+        border-radius: 14px;
+        max-width: 600px;
+        animation: fadeIn 0.2s ease;
+        padding-bottom: 0;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: scale(0.97); }
+        to   { opacity: 1; transform: scale(1); }
+      }
+      .sheet-handle { display: none; }
+      .modal-header { padding: 20px 24px; }
+      .modal-body { padding: 24px; }
+      .modal-footer { padding: 16px 24px; }
+
+      #toast {
+        left: auto;
+        right: 24px;
+        bottom: 24px;
+        transform: translateY(80px);
+        border-radius: 8px;
+      }
+      #toast.show { transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Install Banner -->
+<div class="install-banner hidden" id="installBanner">
+  <div class="install-banner-left">
+    <img src="icons/icon-192.svg" alt="ServiceRevive icon" />
+    <div>
+      <div class="install-banner-title">Install ServiceRevive</div>
+      <div class="install-banner-sub" id="installSub">Add to your home screen for quick access</div>
+    </div>
+  </div>
+  <div class="install-banner-actions">
+    <button class="btn-install" id="installBtn">Install</button>
+    <button class="btn-dismiss" id="installDismiss">✕</button>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+      <path d="M2 17l10 5 10-5"/>
+      <path d="M2 12l10 5 10-5"/>
+    </svg>
+    ServiceRevive
+    <span class="logo-sub">— HVAC Estimate Recovery</span>
+  </div>
+  <div class="header-right">
+    <label class="btn btn-primary btn-sm" for="csvInput">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <span>Import CSV</span>
+    </label>
+    <input type="file" id="csvInput" accept=".csv" />
+  </div>
+</header>
+
+<main>
+
+  <!-- Summary Dashboard -->
+  <div class="summary-grid" id="summaryGrid"></div>
+
+  <!-- Upload Zone -->
+  <div class="upload-zone" id="uploadZone">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+    <p><strong>Drop a CSV here</strong> or tap to upload</p>
+    <p style="margin-top:4px;font-size:0.78rem">customer_name · service_type · estimate_value · date_created · notes · status</p>
+    <span class="upload-tag" id="uploadTag">Using mock data</span>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <input type="text" class="search-input" id="searchInput" placeholder="Search customer or service…" />
+      <select class="filter-select" id="statusFilter">
+        <option value="">All</option>
+        <option value="Not Contacted">Not Contacted</option>
+        <option value="Sent">Sent</option>
+        <option value="Replied">Replied</option>
+        <option value="Booked">Booked</option>
+        <option value="Closed">Closed</option>
+        <option value="Lost">Lost</option>
+      </select>
+    </div>
+    <span id="rowCount"></span>
+  </div>
+
+  <!-- Mobile: Stacked Cards -->
+  <div class="cards-view" id="cardsView"></div>
+
+  <!-- Desktop: Table -->
+  <div class="table-wrap" id="tableWrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Service Type</th>
+          <th>Value</th>
+          <th>Date</th>
+          <th>Notes</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<!-- Follow-up Modal -->
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal" id="modalEl">
+    <div class="sheet-handle"></div>
+    <div class="modal-header">
+      <h2 id="modalTitle">Follow-up Drafts</h2>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="customer-info" id="modalCustomerInfo"></div>
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-tab="sms">📱 SMS Draft</button>
+        <button class="modal-tab" data-tab="email">✉️ Email Draft</button>
+      </div>
+      <textarea class="draft-box" id="draftBox" rows="10"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="modalCopy">Copy</button>
+      <button class="btn btn-primary" id="modalClose2">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const MOCK = [
+  { id:1,  customer_name:"James Hartwell",   service_type:"AC Installation",        estimate_value:4800, date_created:"2026-03-12", notes:"2-ton Carrier unit, full install",         status:"Not Contacted" },
+  { id:2,  customer_name:"Maria Santos",     service_type:"Furnace Replacement",     estimate_value:3200, date_created:"2026-03-15", notes:"80% efficiency, gas line present",          status:"Sent" },
+  { id:3,  customer_name:"Derek Thompson",   service_type:"HVAC Tune-Up",            estimate_value:220,  date_created:"2026-03-18", notes:"Seasonal maintenance requested",            status:"Replied" },
+  { id:4,  customer_name:"Sandra Kim",       service_type:"Ductwork Repair",         estimate_value:1500, date_created:"2026-03-20", notes:"Basement ducts, minor leaks",               status:"Booked" },
+  { id:5,  customer_name:"Tyler Brooks",     service_type:"Mini-Split Installation", estimate_value:2900, date_created:"2026-03-22", notes:"3 zones, master + 2 bedrooms",              status:"Not Contacted" },
+  { id:6,  customer_name:"Linda Nguyen",     service_type:"AC Repair",               estimate_value:680,  date_created:"2026-03-25", notes:"Refrigerant low, possible leak",            status:"Sent" },
+  { id:7,  customer_name:"Paul Castillo",    service_type:"Heat Pump Install",       estimate_value:5600, date_created:"2026-03-28", notes:"Replacing oil furnace, tax credit eligible", status:"Lost" },
+  { id:8,  customer_name:"Angela Foster",    service_type:"Air Quality System",      estimate_value:1100, date_created:"2026-04-01", notes:"UV light + media filter combo",             status:"Not Contacted" },
+  { id:9,  customer_name:"Brian Okafor",     service_type:"Furnace Repair",          estimate_value:520,  date_created:"2026-04-04", notes:"Igniter replacement, older unit",           status:"Replied" },
+  { id:10, customer_name:"Christine Walsh",  service_type:"AC Installation",         estimate_value:5200, date_created:"2026-04-07", notes:"New construction, 3-ton unit",              status:"Closed" },
+];
+
+const STATUSES = ["Not Contacted","Sent","Replied","Booked","Closed","Lost"];
+
+let estimates    = MOCK.map(e => ({...e}));
+let activeTab    = "sms";
+let currentEst   = null;
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+const $   = id => document.getElementById(id);
+const fmt = v  => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 0 });
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => toast("Copied to clipboard!"));
+}
+
+// ── Templates ─────────────────────────────────────────────────────────────
+function generateSMS(e) {
+  const first = e.customer_name.split(" ")[0];
+  const days  = Math.floor((Date.now() - new Date(e.date_created)) / 86400000);
+  return `Hi ${first}! This is the team from [Your HVAC Company]. We sent you an estimate for your ${e.service_type} (${fmt(e.estimate_value)}) ${days} day${days !== 1 ? "s" : ""} ago and wanted to follow up. Any questions or ready to schedule? Reply here or call [Your Phone]. We'd love to help! 🔧`;
+}
+
+function generateEmail(e) {
+  const first = e.customer_name.split(" ")[0];
+  const days  = Math.floor((Date.now() - new Date(e.date_created)) / 86400000);
+  return `Subject: Following Up on Your ${e.service_type} Estimate — ${fmt(e.estimate_value)}
+
+Hi ${first},
+
+I hope you're doing well! I'm reaching out to follow up on the estimate we provided ${days} day${days !== 1 ? "s" : ""} ago for your ${e.service_type} (${fmt(e.estimate_value)}).
+
+${e.notes ? `Quick note from our visit: ${e.notes}\n` : ""}
+We want to make sure you have everything you need to make a decision. If you have questions about scope, pricing, or timeline — I'm happy to walk you through it.
+
+We're booking jobs for the coming weeks and would love to get you on the schedule.
+
+Would you be open to a quick call this week?
+
+Warm regards,
+[Your Name]
+[Your HVAC Company]
+[Phone] | [Email]`;
+}
+
+// ── Status Badge ──────────────────────────────────────────────────────────
+function statusCls(s) {
+  return { "Not Contacted":"not-contacted", Sent:"sent", Replied:"replied", Booked:"booked", Closed:"closed", Lost:"lost" }[s] || "not-contacted";
+}
+
+function statusBadge(s) {
+  return `<span class="status-badge status-${statusCls(s)}"><span class="status-dot"></span>${s}</span>`;
+}
+
+function statusSelectHTML(id, current) {
+  return `<select class="status-select" data-id="${id}">
+    ${STATUSES.map(s => `<option${s === current ? " selected" : ""}>${s}</option>`).join("")}
+  </select>`;
+}
+
+// ── Summary ───────────────────────────────────────────────────────────────
+function renderSummary() {
+  const all       = estimates;
+  const open      = all.filter(e => !["Closed","Lost"].includes(e.status));
+  const contacted = all.filter(e => ["Sent","Replied","Booked","Closed"].includes(e.status));
+  const replied   = all.filter(e => ["Replied","Booked","Closed"].includes(e.status));
+  const booked    = all.filter(e => ["Booked","Closed"].includes(e.status));
+  const recovered = booked.reduce((s, e) => s + Number(e.estimate_value), 0);
+  const replyRate = contacted.length ? Math.round(replied.length / contacted.length * 100) : 0;
+
+  $("summaryGrid").innerHTML = [
+    { label:"Total Open Value",  value: fmt(open.reduce((s,e) => s + Number(e.estimate_value), 0)), cls:"blue",   sub:`${open.length} open estimates` },
+    { label:"Contacted",         value: contacted.length,  cls:"",       sub:`of ${all.length} total` },
+    { label:"Reply Rate",        value: replyRate + "%",   cls:"amber",  sub:`${replied.length} replied` },
+    { label:"Booked Jobs",       value: booked.length,     cls:"green",  sub:`converted` },
+    { label:"Recovered Revenue", value: fmt(recovered),    cls:"purple", sub:`from booked jobs` },
+  ].map(c => `
+    <div class="card">
+      <div class="card-label">${c.label}</div>
+      <div class="card-value ${c.cls}">${c.value}</div>
+      <div class="card-sub">${c.sub}</div>
+    </div>
+  `).join("");
+}
+
+// ── Filter ────────────────────────────────────────────────────────────────
+function getFiltered() {
+  const q  = $("searchInput").value.toLowerCase();
+  const sf = $("statusFilter").value;
+  return estimates.filter(e =>
+    (!q  || e.customer_name.toLowerCase().includes(q) || e.service_type.toLowerCase().includes(q)) &&
+    (!sf || e.status === sf)
+  );
+}
+
+// ── Render: Mobile Cards ──────────────────────────────────────────────────
+function renderCards(rows) {
+  if (!rows.length) {
+    $("cardsView").innerHTML = `
+      <div class="empty">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <p>No estimates match your filters.</p>
+      </div>`;
+    return;
+  }
+  $("cardsView").innerHTML = rows.map(e => `
+    <div class="estimate-card">
+      <div class="ecard-top">
+        <div>
+          <div class="ecard-name">${e.customer_name}</div>
+          <div class="ecard-service">${e.service_type}</div>
+        </div>
+        <div class="ecard-value">${fmt(e.estimate_value)}</div>
+      </div>
+      <div class="ecard-meta">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        ${e.date_created}
+      </div>
+      ${e.notes ? `<div class="ecard-notes">${e.notes}</div>` : ""}
+      <div class="ecard-footer">
+        ${statusSelectHTML(e.id, e.status)}
+        <button class="btn btn-outline btn-sm" data-action="followup" data-id="${e.id}">Follow-up</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ── Render: Desktop Table ─────────────────────────────────────────────────
+function renderTableRows(rows) {
+  if (!rows.length) {
+    $("tableBody").innerHTML = `
+      <tr><td colspan="7">
+        <div class="empty">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <p>No estimates match your filters.</p>
+        </div>
+      </td></tr>`;
+    return;
+  }
+  $("tableBody").innerHTML = rows.map(e => `
+    <tr>
+      <td><span class="customer-name">${e.customer_name}</span></td>
+      <td><span class="service-type">${e.service_type}</span></td>
+      <td><span class="value">${fmt(e.estimate_value)}</span></td>
+      <td><span class="date">${e.date_created}</span></td>
+      <td><span class="notes-cell" title="${e.notes}">${e.notes || "—"}</span></td>
+      <td>${statusSelectHTML(e.id, e.status)}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-sm" data-action="followup" data-id="${e.id}">Follow-up</button>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+// ── Master Render ─────────────────────────────────────────────────────────
+function render() {
+  renderSummary();
+  const rows = getFiltered();
+  $("rowCount").textContent = `${rows.length} estimate${rows.length !== 1 ? "s" : ""}`;
+  renderCards(rows);
+  renderTableRows(rows);
+}
+
+// ── Status Change: shared handler ────────────────────────────────────────
+function handleStatusChange(e) {
+  if (!e.target.matches(".status-select")) return;
+  const id  = Number(e.target.dataset.id);
+  const est = estimates.find(x => x.id === id);
+  if (!est) return;
+  est.status = e.target.value;
+  render();
+  toast(`Status updated to "${e.target.value}"`);
+}
+
+function handleFollowupClick(e) {
+  const btn = e.target.closest("[data-action='followup']");
+  if (!btn) return;
+  const id  = Number(btn.dataset.id);
+  const est = estimates.find(x => x.id === id);
+  if (est) openModal(est);
+}
+
+$("cardsView").addEventListener("change", handleStatusChange);
+$("tableBody").addEventListener("change", handleStatusChange);
+$("cardsView").addEventListener("click",  handleFollowupClick);
+$("tableBody").addEventListener("click",  handleFollowupClick);
+
+// ── Modal ─────────────────────────────────────────────────────────────────
+function openModal(est) {
+  currentEst = est;
+  activeTab  = "sms";
+
+  $("modalTitle").textContent = `Follow-up: ${est.customer_name}`;
+  $("modalCustomerInfo").innerHTML = `
+    <div class="info-item"><label>Customer</label><span>${est.customer_name}</span></div>
+    <div class="info-item"><label>Service</label><span>${est.service_type}</span></div>
+    <div class="info-item"><label>Value</label><span>${fmt(est.estimate_value)}</span></div>
+    <div class="info-item"><label>Date</label><span>${est.date_created}</span></div>
+  `;
+
+  document.querySelectorAll(".modal-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === "sms"));
+  $("draftBox").value = generateSMS(est);
+  $("modalOverlay").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  $("modalOverlay").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+$("modalClose").addEventListener("click", closeModal);
+$("modalClose2").addEventListener("click", closeModal);
+$("modalOverlay").addEventListener("click", e => { if (e.target === $("modalOverlay")) closeModal(); });
+
+document.querySelectorAll(".modal-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    activeTab = tab.dataset.tab;
+    document.querySelectorAll(".modal-tab").forEach(t => t.classList.toggle("active", t === tab));
+    $("draftBox").value = activeTab === "sms" ? generateSMS(currentEst) : generateEmail(currentEst);
+  });
+});
+
+$("modalCopy").addEventListener("click", () => copyText($("draftBox").value));
+
+// ── Search & Filter ───────────────────────────────────────────────────────
+$("searchInput").addEventListener("input", render);
+$("statusFilter").addEventListener("change", render);
+
+// ── CSV Upload ────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const lines   = text.trim().split("\n");
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/\s+/g,"_").replace(/[^a-z_]/g,""));
+  return lines.slice(1).map((line, i) => {
+    const cols = [];
+    let cur = "", inQ = false;
+    for (const c of line) {
+      if (c === '"') { inQ = !inQ; }
+      else if (c === "," && !inQ) { cols.push(cur.trim()); cur = ""; }
+      else cur += c;
+    }
+    cols.push(cur.trim());
+    const obj = { id: i + 1 };
+    headers.forEach((h, idx) => { obj[h] = cols[idx] || ""; });
+    obj.estimate_value = parseFloat(obj.estimate_value) || 0;
+    if (!STATUSES.includes(obj.status)) obj.status = "Not Contacted";
+    return obj;
+  }).filter(e => e.customer_name);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const parsed = parseCSV(ev.target.result);
+    if (!parsed.length) { toast("No valid rows found in CSV."); return; }
+    estimates = parsed;
+    $("uploadTag").textContent  = `${file.name} — ${parsed.length} estimates loaded`;
+    $("uploadZone").querySelector("p").innerHTML = `<strong>✓ CSV loaded successfully</strong>`;
+    render();
+    toast(`${parsed.length} estimates imported`);
+  };
+  reader.readAsText(file);
+}
+
+$("csvInput").addEventListener("change", e => handleFile(e.target.files[0]));
+$("uploadZone").addEventListener("click", () => $("csvInput").click());
+$("uploadZone").addEventListener("dragover", e => { e.preventDefault(); $("uploadZone").classList.add("drag-over"); });
+$("uploadZone").addEventListener("dragleave", () => $("uploadZone").classList.remove("drag-over"));
+$("uploadZone").addEventListener("drop", e => {
+  e.preventDefault();
+  $("uploadZone").classList.remove("drag-over");
+  handleFile(e.dataTransfer.files[0]);
+});
+
+// ── PWA Install ───────────────────────────────────────────────────────────
+let deferredPrompt = null;
+const isIOS        = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+
+if (!isStandalone) {
+  if (isIOS) {
+    $("installSub").textContent = "Tap the Share button → Add to Home Screen";
+    $("installBtn").textContent = "How?";
+    $("installBtn").addEventListener("click", () => {
+      toast("Tap the Share button (⬜↑) then 'Add to Home Screen'");
+    });
+    setTimeout(() => $("installBanner").classList.remove("hidden"), 2000);
+  } else {
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      $("installBanner").classList.remove("hidden");
+    });
+
+    $("installBtn").addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      $("installBanner").classList.add("hidden");
+      if (outcome === "accepted") toast("ServiceRevive installed!");
+    });
+  }
+}
+
+$("installDismiss").addEventListener("click", () => $("installBanner").classList.add("hidden"));
+
+window.addEventListener("appinstalled", () => {
+  $("installBanner").classList.add("hidden");
+  toast("App installed successfully!");
+});
+
+// ── Service Worker ────────────────────────────────────────────────────────
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
